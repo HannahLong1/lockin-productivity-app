@@ -1,0 +1,89 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum TaskSource {
+  MANUAL
+  CANVAS
+}
+
+enum ShopItemCategory {
+  THEME
+  AVATAR_ACCENT
+}
+
+model UserProfile {
+  id             Int      @id @default(1)
+  currentBalance Int      @default(0)
+  lifetimeEarned Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model CanvasSettings {
+  id           Int       @id @default(1)
+  domain       String?
+  accessToken  String?
+  lastSyncedAt DateTime?
+  syncEnabled  Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model Task {
+  id                  Int       @id @default(autoincrement())
+  title               String
+  description         String?
+  dueDate             DateTime?
+  completed           Boolean   @default(false)
+  completedAt         DateTime?
+  source              TaskSource @default(MANUAL)
+  canvasAssignmentId  String?   @unique
+  canvasCourseId      String?
+  canvasCourseName    String?
+  canvasHtmlUrl       String?
+  pointsAwarded       Int?
+  archivedFromCanvas  Boolean   @default(false)
+  sessions            PomodoroSession[]
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+}
+
+model PomodoroSession {
+  id                  Int       @id @default(autoincrement())
+  startedAt           DateTime  @default(now())
+  endedAt             DateTime?
+  plannedWorkMinutes  Int
+  plannedBreakMinutes Int
+  actualWorkSeconds   Int?
+  completed           Boolean   @default(false)
+  linkedTaskId        Int?
+  linkedTask          Task?     @relation(fields: [linkedTaskId], references: [id])
+  pointsAwarded        Int?
+  createdAt           DateTime  @default(now())
+}
+
+model ShopItem {
+  id            Int              @id @default(autoincrement())
+  name          String
+  description   String?
+  category      ShopItemCategory
+  price         Int
+  previewData   String
+  isActive      Boolean          @default(true)
+  inventoryItem InventoryItem?
+  createdAt     DateTime         @default(now())
+}
+
+model InventoryItem {
+  id         Int      @id @default(autoincrement())
+  shopItemId Int      @unique
+  shopItem   ShopItem @relation(fields: [shopItemId], references: [id])
+  acquiredAt DateTime @default(now())
+  isEquipped Boolean  @default(false)
+}
